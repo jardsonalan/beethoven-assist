@@ -301,6 +301,8 @@ def criar_resposta(status="200 OK", body='{"status":"ok"}'):
     return resposta
 
 def iniciar_servidor():
+    global ultimo_alerta, confirmado
+    
     addr = socket.getaddrinfo("0.0.0.0", 80)[0][-1]
 
     servidor = socket.socket()
@@ -350,6 +352,18 @@ def iniciar_servidor():
                 })
 
                 resposta = criar_resposta("200 OK", body)
+
+            elif "DELETE /alerta" in request or "POST /reset" in request:
+                ultimo_alerta = "Nenhum"
+                confirmado = False
+                
+                tela_inicial()
+                set_led("apagado")
+
+                resposta = criar_resposta(
+                    "200 OK",
+                    '{"status":"alerta resetado"}'
+                )
 
             else:
                 resposta = criar_resposta(
