@@ -1,0 +1,242 @@
+let bitdogIP = "";
+
+const routinesKey = "beethoven_routines";
+const historyKey = "beethoven_history";
+const ipKey = "beethoven_bitdog_ip";
+
+const defaultRoutines = [
+  { name: "Pergunta do professor", color: "verde", touch: "curto", icon: "❓" },
+  { name: "Mudança de assunto", color: "azul", touch: "medio", icon: "🔄" },
+  { name: "Aviso importante", color: "amarelo", touch: "medio", icon: "💡" },
+  { name: "Início de atividade", color: "roxo", touch: "curto", icon: "▶️" },
+  { name: "Emergência", color: "vermelho", touch: "longo", icon: "🚨" },
+  { name: "Hora do banho", color: "azul", touch: "curto", icon: "🛁" }
+];
+
+function getRoutines() {
+  const saved = localStorage.getItem(routinesKey);
+  return saved ? JSON.parse(saved) : defaultRoutines;
+}
+
+function saveRoutines(routines) {
+  localStorage.setItem(routinesKey, JSON.stringify(routines));
+}
+
+function getHistory() {
+  const saved = localStorage.getItem(historyKey);
+  return saved ? JSON.parse(saved) : [];
+}
+
+function saveHistory(history) {
+  localStorage.setItem(historyKey, JSON.stringify(history));
+}
+
+function salvarIP() {
+  const ip = document.getElementById("bitdogIP").value.trim();
+
+  if (!ip) {
+    alert("Digite o IP da BitDogLab.");
+    return;
+  }
+
+  bitdogIP = ip;
+  localStorage.setItem(ipKey, ip);
+
+  document.getElementById("status").textContent = `Status: IP salvo (${bitdogIP})`;
+  alert("IP salvo com sucesso!");
+}
+
+async function sendRoutine(routine) {
+  if (!bitdogIP) {
+    alert("Informe e salve o IP da BitDogLab primeiro.");
+    return;
+  }
+
+  const studentName = document.getElementById("studentName").value || "Aluno";
+
+  const command = {
+    aluno: studentName,
+    rotina: routine.name,
+    cor: routine.color,
+    toque: routine.touch,
+    icone: routine.icon,
+    timestamp: new Date().toISOString()
+  };
+
+  try {
+    const response = await fetch(`http://${bitdogIP}/alerta`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify(command)
+    });
+
+    if (!response.ok) {
+      throw new Error("Erro ao enviar alerta.");
+    }
+
+    document.getElementById("confirmationStatus").textContent =
+      "Alerta enviado. Aguardando confirmação do aluno...";
+
+    addHistory(command);
+
+  } catch (error) {
+    console.error(error);
+    alert("Não foi possível conectar com a BitDogLab. Verifique o IP e o Wi-Fi.");
+  }
+}
+
+async function verificarConfirmacao() {
+  if (!bitdogIP) return;
+
+  try {
+    const response = await fetch(`http://${bitdogIP}/confirmacao`);
+
+    if (!response.ok) {
+      throw new Error("Erro ao verificar confirmação.");
+    }
+
+    const data = await response.json();
+
+    if (data.confirmado) {
+      document.getElementById("confirmationStatus").textContent =
+        `✅ Aluno confirmou o alerta: ${data.rotina}`;
+
+      const history = getHistory();
+
+      const jaRegistrado = history.some(item =>
+        item.text.includes(`confirmou recebimento do alerta: ${data.rotina}`)
+      );
+
+      if (!jaRegistrado) {
+        history.unshift({
+          text: `✅ Aluno confirmou recebimento do alerta: ${data.rotina}`,
+          date: new Date().toLocaleString("pt-BR")
+        });
+
+        saveHistory(history.slice(0, 10));
+        renderHistory();
+      }
+
+    } else {
+      document.getElementById("confirmationStatus").textContent =
+        "Aguardando confirmação do aluno...";
+    }
+
+  } catch (error) {
+    console.error(error);
+  }
+}
+
+function addHistory(command) {
+  const history = getHistory();
+
+  history.unshift({
+    text: `${command.icone} ${command.rotina} enviada para ${command.aluno} - ${command.cor} / ${command.toque}`,
+    date: new Date().toLocaleString("pt-BR")
+  });
+
+  saveHistory(history.slice(0, 10));
+  renderHistory();
+}
+
+function addRoutine() {
+  const name = document.getElementById("routineName").value.trim();
+  const color = document.getElementById("routineColor").value;
+  const touch = document.getElementById("routineTouch").value;
+  const icon = document.getElementById("routineIcon").value;
+
+  if (!name) {
+    alert("Digite o nome da rotina.");
+    return;
+  }
+
+  const routines = getRoutines();
+
+  routines.push({
+    name,
+    color,
+    touch,
+    icon
+  });
+
+  saveRoutines(routines);
+
+  document.getElementById("routineName").value = "";
+
+  renderRoutines();
+}
+
+function deleteRoutine(index) {
+  const routines = getRoutines();
+  routines.splice(index, 1);
+  saveRoutines(routines);
+  renderRoutines();
+}
+
+function renderRoutines() {
+  const routineList = document.getElementById("routineList");
+  const routines = getRoutines();
+
+  routineList.innerHTML = "";
+
+  routines.forEach((routine, index) => {
+    const card = document.createElement("div");
+
+    card.className = `routine-card ${routine.color}`;
+
+    card.innerHTML = `
+      <div class="routine-icon">${routine.icon}</div>
+      <h3>${routine.name}</h3>
+      <p><strong>Cor:</strong> ${routine.color}</p>
+      <p><strong>Toque:</strong> ${routine.touch}</p>
+
+      <button onclick='sendRoutine(${JSON.stringify(routine)})'>
+        Enviar alerta
+      </button>
+
+      <button class="delete-btn" onclick="deleteRoutine(${index})">
+        Excluir
+      </button>
+    `;
+
+    routineList.appendChild(card);
+  });
+}
+
+function renderHistory() {
+  const historyList = document.getElementById("historyList");
+  const history = getHistory();
+
+  historyList.innerHTML = "";
+
+  history.forEach((item) => {
+    const li = document.createElement("li");
+    li.textContent = `${item.date} - ${item.text}`;
+    historyList.appendChild(li);
+  });
+}
+
+function carregarDadosIniciais() {
+  const savedIP = localStorage.getItem(ipKey);
+
+  if (savedIP) {
+    bitdogIP = savedIP;
+    document.getElementById("bitdogIP").value = savedIP;
+    document.getElementById("status").textContent = `Status: IP salvo (${savedIP})`;
+  }
+
+  renderRoutines();
+  renderHistory();
+}
+
+document.getElementById("addRoutineBtn").addEventListener("click", addRoutine);
+
+setInterval(() => {
+  if (bitdogIP) {
+    verificarConfirmacao();
+  }
+}, 5000);
+
+carregarDadosIniciais();

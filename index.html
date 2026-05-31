@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Beethoven Assist</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <main class="container">
+    <header>
+      <h1>Beethoven Assist</h1>
+      <p>Alertas visuais e táteis para apoio a pessoas com deficiência auditiva</p>
+    </header>
+
+    <section class="card">
+      <h2>Conexão Wi-Fi</h2>
+
+      <label>Nome do aluno/pessoa assistida</label>
+      <input id="studentName" type="text" placeholder="Ex: Marcos" />
+
+      <label>IP da BitDogLab</label>
+      <input id="bitdogIP" type="text" placeholder="Ex: 192.168.1.150" />
+
+      <button onclick="salvarIP()" class="connect">Salvar IP</button>
+      <p id="status">Status: aguardando IP da BitDogLab</p>
+    </section>
+
+    <section class="card">
+      <h2>Cadastrar rotina</h2>
+
+      <label>Nome da rotina</label>
+      <input id="routineName" type="text" placeholder="Ex: Hora do banho" />
+
+      <label>Cor</label>
+      <select id="routineColor">
+        <option value="verde">Verde - Pergunta</option>
+        <option value="azul">Azul - Hora do banho / Mudança</option>
+        <option value="amarelo">Amarelo - Aviso importante</option>
+        <option value="roxo">Roxo - Início de atividade</option>
+        <option value="vermelho">Vermelho - Emergência</option>
+      </select>
+
+      <label>Toque / vibração simulada</label>
+      <select id="routineTouch">
+        <option value="curto">Curto</option>
+        <option value="medio">Médio</option>
+        <option value="longo">Longo</option>
+      </select>
+
+      <label>Ícone</label>
+      <select id="routineIcon">
+        <option value="❓">❓ Pergunta</option>
+        <option value="🔄">🔄 Mudança</option>
+        <option value="💡">💡 Aviso</option>
+        <option value="▶️">▶️ Início</option>
+        <option value="🚨">🚨 Emergência</option>
+        <option value="🛁">🛁 Banho</option>
+      </select>
+
+      <button id="addRoutineBtn">Adicionar rotina</button>
+    </section>
+
+    <section>
+      <h2>Rotinas cadastradas</h2>
+      <div id="routineList" class="routine-list"></div>
+    </section>
+
+    <section class="card">
+      <h2>Confirmação do aluno</h2>
+      <p id="confirmationStatus">Nenhuma confirmação recebida ainda.</p>
+      <button onclick="verificarConfirmacao()">Verificar confirmação</button>
+    </section>
+
+    <section class="card">
+      <h2>Histórico de alertas</h2>
+      <ul id="historyList"></ul>
+    </section>
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>
